@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FindIt – Lost & Found Portal</title>
+
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <style>
+    /* ── Custom Variables ─────────────────────────── */
+    :root {
+      --red:   #c0392b;
+      --green: #1e6b52;
+      --paper: #f7f4ee;
+      --muted: #6c757d;
+      --border: #dee2e6;
+    }
+
+    /* ── Page System ──────────────────────────────── */
+    body { background: var(--paper); font-family: 'Segoe UI', sans-serif; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── Navbar ───────────────────────────────────── */
+    .navbar { background: #fff; border-bottom: 1px solid var(--border); }
+    .navbar-brand { font-weight: 800; font-size: 1.4rem; color: #111 !important; }
+    .navbar-brand span { color: var(--red); }
+    .nav-link { color: #444 !important; font-size: .93rem; }
+    .nav-link:hover, .nav-link.active { color: var(--red) !important; }
+    .notif-btn { position: relative; }
+    .notif-btn .dot { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); border: 1.5px solid #fff; }
+
+    /* ── Buttons ──────────────────────────────────── */
+    .btn-red   { background: var(--red);   color: #fff; border: none; }
+    .btn-red:hover   { background: #a93226; color: #fff; }
+    .btn-green { background: var(--green); color: #fff; border: none; }
+    .btn-green:hover { background: #155140; color: #fff; }
+
+    /* ── Tags ─────────────────────────────────────── */
+    .tag-lost  { background: #fdecea; color: var(--red);   border: 1px solid #f5c6c1; font-size: .72rem; padding: 2px 8px; border-radius: 20px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; display: inline-block; }
+    .tag-found { background: #e4f2ed; color: var(--green); border: 1px solid #b8ddd0; font-size: .72rem; padding: 2px 8px; border-radius: 20px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; display: inline-block; }
+    .badge-open     { background: #fff3cd; color: #856404; border: 1px solid #ffe69c; }
+    .badge-resolved { background: #e4f2ed; color: var(--green); border: 1px solid #b8ddd0; }
+    .badge-rejected { background: #fdecea; color: var(--red); border: 1px solid #f5c6c1; }
+
+    /* ── Hero ─────────────────────────────────────── */
+    .hero { background: linear-gradient(120deg, #fff 55%, #fdecea 100%); border-bottom: 1px solid var(--border); padding: 56px 0 48px; }
+    .hero h1 { font-size: 2.5rem; font-weight: 800; line-height: 1.15; }
+    .hero h1 em { color: var(--red); font-style: normal; }
+    .hero-stat span { font-size: 1.5rem; font-weight: 700; display: block; }
+    .hero-stat small { color: var(--muted); font-size: .78rem; }
+
+    /* ── Item Cards ───────────────────────────────── */
+    .item-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; transition: box-shadow .2s, transform .2s; cursor: pointer; }
+    .item-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,.1); transform: translateY(-3px); }
+    .item-card-img { height: 130px; background: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 3rem; position: relative; }
+    .item-card-img .tag-lost, .item-card-img .tag-found { position: absolute; top: 10px; left: 10px; }
+    .item-card-body { padding: 14px; }
+    .item-card-body h6 { font-weight: 600; margin-bottom: 4px; font-size: .93rem; }
+    .item-card-body p  { font-size: .8rem; color: var(--muted); margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .item-meta { font-size: .76rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 8px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* ── Auth ─────────────────────────────────────── */
+    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--paper); padding: 24px; }
+    .auth-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 36px 32px; width: 100%; max-width: 440px; box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+    .auth-card h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 4px; }
+    .auth-brand { font-weight: 800; font-size: 1.3rem; color: #111; margin-bottom: 18px; display: block; }
+    .auth-brand span { color: var(--red); }
+    .auth-card a { color: var(--red); text-decoration: none; }
+
+    /* ── Report ───────────────────────────────────── */
+    .report-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 32px; max-width: 680px; margin: 0 auto; }
+    .type-option { border: 2px solid var(--border); border-radius: 10px; padding: 16px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: border-color .2s; }
+    .type-option:hover { border-color: var(--red); }
+    .type-option.sel-lost  { border-color: var(--red);   background: #fdecea22; }
+    .type-option.sel-found { border-color: var(--green); background: #e4f2ed22; }
+    .upload-box { border: 2px dashed var(--border); border-radius: 8px; padding: 28px; text-align: center; cursor: pointer; transition: border-color .2s; }
+    .upload-box:hover { border-color: var(--red); }
+
+    /* ── Dashboard ────────────────────────────────── */
+    .dash-sidebar { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+    .dash-sidebar .profile-block { padding: 14px 12px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: .82rem; flex-shrink: 0; }
+    .dash-nav a { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 7px; font-size: .87rem; color: #555; text-decoration: none; margin-bottom: 2px; transition: background .15s; }
+    .dash-nav a:hover, .dash-nav a.active { background: var(--paper); color: #111; }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+    .stat-card .val { font-size: 1.9rem; font-weight: 700; }
+    .stat-card .lbl { font-size: .73rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+    /* ── Tables ───────────────────────────────────── */
+    .tbl-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .tbl-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .tbl-head h6 { font-weight: 700; margin: 0; font-size: .95rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    th { padding: 9px 14px; font-size: .7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1.5px solid var(--border); background: var(--paper); text-align: left; }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafaf8; }
+
+    /* ── Admin ────────────────────────────────────── */
+    .admin-layout { display: flex; min-height: 100vh; }
+    .admin-sidebar { width: 210px; background: #1a1814; flex-shrink: 0; }
+    .admin-brand { padding: 18px 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .admin-brand .logo { font-weight: 800; font-size: 1.1rem; color: #fff; }
+    .admin-brand .logo span { color: var(--red); }
+    .admin-brand .sub { font-size: .65rem; color: rgba(255,255,255,.35); letter-spacing: .07em; text-transform: uppercase; margin-top: 2px; }
+    .admin-nav { padding: 10px 8px; }
+    .admin-nav .sec { font-size: .63rem; color: rgba(255,255,255,.3); text-transform: uppercase; letter-spacing: .1em; padding: 10px 10px 4px; }
+    .admin-nav a { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 6px; color: rgba(255,255,255,.55); font-size: .84rem; text-decoration: none; margin-bottom: 1px; transition: background .15s; }
+    .admin-nav a:hover, .admin-nav a.active { background: rgba(255,255,255,.08); color: #fff; }
+    .admin-nav a .pill { margin-left: auto; background: var(--red); color: #fff; font-size: .62rem; padding: 1px 6px; border-radius: 20px; }
+    .admin-main { flex: 1; background: var(--paper); padding: 26px; overflow-x: auto; }
+    .admin-stat { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .admin-stat .val { font-size: 2rem; font-weight: 700; }
+    .admin-stat .lbl { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+    /* ── Messages ─────────────────────────────────── */
+    .msg-layout { display: flex; height: calc(100vh - 62px); }
+    .msg-list { width: 270px; border-right: 1px solid var(--border); background: #fff; overflow-y: auto; flex-shrink: 0; }
+    .msg-list-head { padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: .92rem; display: flex; align-items: center; justify-content: space-between; }
+    .msg-item { padding: 11px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .msg-item:hover, .msg-item.active { background: var(--paper); }
+    .msg-item .name { font-size: .86rem; font-weight: 600; }
+    .msg-item .preview { font-size: .76rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg-chat { flex: 1; display: flex; flex-direction: column; background: var(--paper); }
+    .msg-chat-top { padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .msg-body { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .bubble { max-width: 56%; }
+    .bubble.mine { align-self: flex-end; }
+    .bubble .text { padding: 10px 14px; border-radius: 14px; font-size: .86rem; line-height: 1.5; }
+    .bubble.theirs .text { background: #fff; border: 1px solid var(--border); border-bottom-left-radius: 3px; }
+    .bubble.mine .text { background: var(--red); color: #fff; border-bottom-right-radius: 3px; }
+    .bubble .btime { font-size: .7rem; color: var(--muted); margin-top: 3px; }
+    .bubble.mine .btime { text-align: right; }
+    .msg-input { padding: 10px 16px; background: #fff; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+    .msg-input input { flex: 1; border: 1.5px solid var(--border); border-radius: 20px; padding: 8px 14px; font-size: .88rem; outline: none; }
+    .msg-input input:focus { border-color: var(--red); }
+
+    /* ── Item Detail ──────────────────────────────── */
+    .detail-img { height: 280px; background: var(--paper); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 6rem; border: 1px solid var(--border); }
+    .meta-block { background: var(--paper); border-radius: 8px; padding: 11px 14px; border: 1px solid var(--border); }
+    .meta-block label { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 3px; }
+    .meta-block p { font-size: .88rem; font-weight: 600; margin: 0; }
+
+    /* ── Notifications ────────────────────────────── */
+    .notif-item { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; }
+    .notif-item.unread { background: #fff8f7; }
+    .notif-icon { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .95rem; flex-shrink: 0; }
+    .notif-title  { font-size: .86rem; font-weight: 600; }
+    .notif-desc   { font-size: .78rem; color: var(--muted); }
+    .notif-time   { font-size: .7rem;  color: var(--muted); margin-top: 2px; }
+
+    /* ── Footer ───────────────────────────────────── */
+    .footer { background: #1a1814; color: rgba(255,255,255,.55); padding: 40px 0 20px; margin-top: 60px; }
+    .footer .brand { font-weight: 800; font-size: 1.2rem; color: #fff; }
+    .footer .brand span { color: var(--red); }
+    .footer a { color: rgba(255,255,255,.55); text-decoration: none; display: block; margin-bottom: 6px; font-size: .84rem; }
+    .footer a:hover { color: #fff; }
+    .footer h6 { color: #fff; font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 10px; }
+    .footer-bottom { border-top: 1px solid rgba(255,255,255,.08); padding-top: 16px; margin-top: 28px; font-size: .78rem; }
+
+    /* ── Jump bar ─────────────────────────────────── */
+    .jump-bar { background: #1a1814; padding: 6px 0; font-size: .74rem; }
+    .jump-bar a { color: rgba(255,255,255,.6); text-decoration: none; padding: 3px 8px; border-radius: 4px; }
+    .jump-bar a:hover { background: rgba(255,255,255,.1); color: #fff; }
+
+    /* ── Helpers ──────────────────────────────────── */
+    .text-red   { color: var(--red) !important; }
+    .text-green { color: var(--green) !important; }
+    .section-title { font-size: 1.45rem; font-weight: 700; }
+    .section-title span { color: var(--red); }
+  </style>
+</head>
+<body>
+
+<!-- ── PAGE JUMP BAR ──────────────────────────────── -->
+<div class="jump-bar">
+  <div class="container d-flex flex-wrap gap-1 align-items-center">
+    <span class="text-white-50 me-1">Pages:</span>
+    <a href="#" onclick="go('home')">🏠 Home</a>
+    <a href="#" onclick="go('login')">🔐 Login</a>
+    <a href="#" onclick="go('signup')">✍️ Sign Up</a>
+    <a href="#" onclick="go('browse')">🔍 Browse</a>
+    <a href="#" onclick="go('detail')">📦 Item Detail</a>
+    <a href="#" onclick="go('report')">📋 Report Item</a>
+    <a href="#" onclick="go('dashboard')">👤 Dashboard</a>
+    <a href="#" onclick="go('admin')">⚙️ Admin</a>
+    <a href="#" onclick="go('messages')">💬 Messages</a>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE: HOME
+════════════════════════════════════════════════ -->
+<div id="page-home" class="page active">
+
+  <nav class="navbar navbar-expand-lg sticky-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="#" onclick="go('home')">Find<span>It</span></a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav1">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="nav1">
+        <ul class="navbar-nav me-auto gap-1">
+          <li class="nav-item"><a class="nav-link active" href="#" onclick="go('home')">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="go('browse')">Browse Items</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="go('report')">Report Item</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-light border notif-btn" onclick="go('dashboard')">
+            <i class="bi bi-bell"></i><span class="dot"></span>
+          </button>
+          <a href="#" class="btn btn-sm btn-outline-secondary" onclick="go('login')">Log In</a>
+          <a href="#" class="btn btn-sm btn-red" onclick="go('signup')">Sign Up</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-6">
+          <p class="text-red fw-semibold small mb-2">● Pakistan's Lost &amp; Found Network</p>
+          <h1>Lost something?<br>Let's <em>find it</em> together.</h1>
+          <p class="text-muted mt-3 mb-4">Report lost items, discover found belongings, and reconnect with what matters most.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="#" class="btn btn-red" onclick="go('report')"><i class="bi bi-plus-circle me-1"></i>Report Lost Item</a>
+            <a href="#" class="btn btn-green" onclick="go('report')"><i class="bi bi-gift me-1"></i>Report Found Item</a>
+            <a href="#" class="btn btn-outline-secondary" onclick="go('browse')">Browse All</a>
+          </div>
+          <div class="row mt-4 pt-3 border-top g-3">
+            <div class="col-4 hero-stat"><span>2,400+</span><small>Items reported</small></div>
+            <div class="col-4 hero-stat"><span>1,850+</span><small>Reunited</small></div>
+            <div class="col-4 hero-stat"><span>98%</span><small>Satisfaction</small></div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="row g-2">
+            <div class="col-6"><div class="item-card p-3 text-center"><div style="font-size:2.4rem">🎒</div><div class="mt-1"><span class="tag-lost">Lost</span></div><div class="fw-semibold small mt-1">Black Backpack</div><div class="text-muted" style="font-size:.74rem">📍 Islamabad</div></div></div>
+            <div class="col-6 pt-3"><div class="item-card p-3 text-center"><div style="font-size:2.4rem">📱</div><div class="mt-1"><span class="tag-found">Found</span></div><div class="fw-semibold small mt-1">iPhone 15 Pro</div><div class="text-muted" style="font-size:.74rem">📍 Rawalpindi</div></div></div>
+            <div class="col-6"><div class="item-card p-3 text-center"><div style="font-size:2.4rem">🔑</div><div class="mt-1"><span class="tag-found">Found</span></div><div class="fw-semibold small mt-1">Car Keys</div><div class="text-muted" style="font-size:.74rem">📍 Lahore</div></div></div>
+            <div class="col-6 pt-3"><div class="item-card p-3 text-center"><div style="font-size:2.4rem">💍</div><div class="mt-1"><span class="tag-lost">Lost</span></div><div class="fw-semibold small mt-1">Gold Ring</div><div class="text-muted" style="font-size:.74rem">📍 Karachi</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search -->
+  <div class="container mt-4">
+    <div class="d-flex gap-2 bg-white border rounded-3 p-2 shadow-sm">
+      <input type="text" class="form-control border-0 shadow-none" placeholder="Search lost or found items…">
+      <select class="form-select border-0 shadow-none" style="max-width:130px;">
+        <option>All Items</option><option>Lost</option><option>Found</option>
+      </select>
+      <button class="btn btn-red px-3" onclick="go('browse')"><i class="bi bi-search"></i></button>
+    </div>
+    <div class="d-flex gap-2 mt-2 flex-wrap">
+      <span class="badge rounded-pill" style="background:#fdecea;color:var(--red);border:1px solid #f5c6c1;font-weight:500;cursor:pointer;padding:5px 12px;">All</span>
+      <span class="badge rounded-pill bg-light text-secondary border" style="cursor:pointer;padding:5px 12px;">📱 Electronics</span>
+      <span class="badge rounded-pill bg-light text-secondary border" style="cursor:pointer;padding:5px 12px;">👜 Bags</span>
+      <span class="badge rounded-pill bg-light text-secondary border" style="cursor:pointer;padding:5px 12px;">🔑 Keys</span>
+      <span class="badge rounded-pill bg-light text-secondary border" style="cursor:pointer;padding:5px 12px;">📄 Documents</span>
+      <span class="badge rounded-pill bg-light text-secondary border" style="cursor:pointer;padding:5px 12px;">💍 Jewelry</span>
+    </div>
+  </div>
+
+  <!-- Lost Items -->
+  <div class="container mt-5">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h2 class="section-title mb-0">Recent <span>Lost</span> Items</h2>
+      <a href="#" class="btn btn-sm btn-outline-secondary" onclick="go('browse')">View All →</a>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">🎒<span class="tag-lost">Lost</span></div><div class="item-card-body"><h6>Black Leather Backpack</h6><p>Herschel bag with laptop inside. Red keychain on zipper. Lost near metro.</p><div class="item-meta"><span>📍 Rawalpindi</span><span>📅 Dec 18</span><span>👜 Bags</span></div></div></div></div>
+      <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">📱<span class="tag-lost">Lost</span></div><div class="item-card-body"><h6>Samsung Galaxy S24</h6><p>Black phone, blue silicone case, cracked screen protector. Lost at the park.</p><div class="item-meta"><span>📍 Islamabad</span><span>📅 Dec 17</span><span>📱 Electronics</span></div></div></div></div>
+      <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">🆔<span class="tag-lost">Lost</span></div><div class="item-card-body"><h6>National ID Card (CNIC)</h6><p>Lost at shopping mall entrance. Very urgent — needed for work.</p><div class="item-meta"><span>📍 Lahore</span><span>📅 Dec 16</span><span>📄 Documents</span></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- Found Items -->
+  <div class="container mt-5">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h2 class="section-title mb-0">Recently <span style="color:var(--green)">Found</span> Items</h2>
+      <a href="#" class="btn btn-sm btn-outline-secondary" onclick="go('browse')">View All →</a>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">📱<span class="tag-found">Found</span></div><div class="item-card-body"><h6>iPhone 15 Pro Max</h6><p>Silver iPhone found on a bench at Jinnah Park. Screen locked. Verify ownership.</p><div class="item-meta"><span>📍 Islamabad</span><span>📅 Dec 18</span><span>📱 Electronics</span></div></div></div></div>
+      <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">🔑<span class="tag-found">Found</span></div><div class="item-card-body"><h6>Honda Car Keys</h6><p>Honda Civic key with charm. Found in parking lot near central market.</p><div class="item-meta"><span>📍 Karachi</span><span>📅 Dec 17</span><span>🔑 Keys</span></div></div></div></div>
+      <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">👜<span class="tag-found">Found</span></div><div class="item-card-body"><h6>Brown Leather Wallet</h6><p>Men's wallet with cash and cards. Found near university cafeteria. Please claim.</p><div class="item-meta"><span>📍 Lahore</span><span>📅 Dec 15</span><span>👜 Accessories</span></div></div></div></div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <div class="container mt-5">
+    <h2 class="section-title text-center mb-4">How <span>FindIt</span> Works</h2>
+    <div class="row g-3 text-center">
+      <div class="col-6 col-md-3"><div class="bg-white border rounded-3 p-4"><div style="font-size:2rem">📋</div><div class="fw-bold mt-2 mb-1 small">1. Report</div><p class="text-muted small mb-0">Fill a quick form with item details and photos.</p></div></div>
+      <div class="col-6 col-md-3"><div class="bg-white border rounded-3 p-4"><div style="font-size:2rem">🔍</div><div class="fw-bold mt-2 mb-1 small">2. Search</div><p class="text-muted small mb-0">Browse &amp; filter by category, city, or date.</p></div></div>
+      <div class="col-6 col-md-3"><div class="bg-white border rounded-3 p-4"><div style="font-size:2rem">🤝</div><div class="fw-bold mt-2 mb-1 small">3. Claim</div><p class="text-muted small mb-0">Submit a claim and message the finder directly.</p></div></div>
+      <div class="col-6 col-md-3"><div class="bg-white border rounded-3 p-4"><div style="font-size:2rem">🎉</div><div class="fw-bold mt-2 mb-1 small">4. Reunited!</div><p class="text-muted small mb-0">Confirm handover and mark item as returned.</p></div></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="brand mb-2">Find<span>It</span></div>
+          <p style="font-size:.84rem;">Pakistan's trusted community platform for lost &amp; found items.</p>
+        </div>
+        <div class="col-md-2 offset-md-2">
+          <h6>Platform</h6>
+          <a href="#" onclick="go('browse')">Browse Items</a>
+          <a href="#" onclick="go('report')">Report Item</a>
+        </div>
+        <div class="col-md-2">
+          <h6>Account</h6>
+          <a href="#" onclick="go('signup')">Sign Up</a>
+          <a href="#" onclick="go('login')">Log In</a>
+          <a href="#" onclick="go('dashboard')">Dashboard</a>
+        </div>
+        <div class="col-md-2">
+          <h6>Admin</h6>
+          <a href="#" onclick="go('admin')">Admin Panel</a>
+        </div>
+      </div>
+      <div class="footer-bottom d-flex justify-content-between flex-wrap gap-2">
+        <span>© 2024 FindIt. All rights reserved.</span>
+        <span>Semester Project 🎓</span>
+      </div>
+    </div>
+  </footer>
+
+</div><!-- /home -->
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE: LOGIN
+════════════════════════════════════════════════ -->
+<div id="page-login" class="page">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <span class="auth-brand">Find<span>It</span></span>
+      <h2>Welcome back</h2>
+      <p class="text-muted small mb-4">No account? <a href="#" onclick="go('signup')">Sign up free</a></p>
+      <div class="alert alert-info py-2 small mb-3">🔑 Demo: enter any email &amp; password</div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Email Address</label>
+        <input type="email" class="form-control" placeholder="you@example.com">
+      </div>
+      <div class="mb-1">
+        <label class="form-label small fw-semibold">Password</label>
+        <input type="password" class="form-control" placeholder="Enter password">
+      </div>
+      <div class="text-end mb-3"><a href="#" class="small text-red">Forgot password?</a></div>
+      <button class="btn btn-red w-100 mb-3" onclick="go('dashboard')">Log In</button>
+      <div class="text-center small text-muted mb-3">— or —</div>
+      <div class="row g-2 mb-4">
+        <div class="col-6"><button class="btn btn-outline-secondary w-100 small">🌐 Google</button></div>
+        <div class="col-6"><button class="btn btn-outline-secondary w-100 small">📘 Facebook</button></div>
+      </div>
+      <div class="text-center small text-muted">Admin? <a href="#" onclick="go('admin')" class="text-red fw-semibold">Admin Login →</a></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE: SIGN UP
+════════════════════════════════════════════════ -->
+<div id="page-signup" class="page">
+  <div class="auth-wrap">
+    <div class="auth-card" style="max-width:480px;">
+      <span class="auth-brand">Find<span>It</span></span>
+      <h2>Create Account</h2>
+      <p class="text-muted small mb-4">Already have an account? <a href="#" onclick="go('login')">Log in</a></p>
+      <div class="row g-2 mb-2">
+        <div class="col-6"><label class="form-label small fw-semibold">First Name</label><input type="text" class="form-control" placeholder="Ali"></div>
+        <div class="col-6"><label class="form-label small fw-semibold">Last Name</label><input type="text" class="form-control" placeholder="Khan"></div>
+      </div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input type="email" class="form-control" placeholder="ali@example.com"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Phone</label><input type="tel" class="form-control" placeholder="+92 300 0000000"></div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">City</label>
+        <select class="form-select"><option>Select city</option><option>Islamabad</option><option>Rawalpindi</option><option>Lahore</option><option>Karachi</option><option>Peshawar</option></select>
+      </div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Password</label><input type="password" class="form-control" placeholder="Min 8 characters"></div>
+      <div class="mb-3"><label class="form-label small fw-semibold">Confirm Password</label><input type="password" class="form-control" placeholder="Re-enter password"></div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="terms">
+        <label class="form-check-label small" for="terms">I agree to the <a href="#" class="text-red">Terms</a> and <a href="#" class="text-red">Privacy Policy</a></label>
+      </div>
+      <button class="btn btn-red w-100" onclick="go('dashboard')">Create Account</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE: BROWSE / SEARCH & FILTER
+════════════════════════════════════════════════ -->
+<div id="page-browse" class="page">
+  <nav class="navbar sticky-top shadow-sm">
+    <div class="container d-flex justify-content-between">
+      <a class="navbar-brand" href="#" onclick="go('home')">Find<span>It</span></a>
+      <div class="d-flex gap-2 align-items-center">
+        <a href="#" class="btn btn-sm btn-outline-secondary" onclick="go('home')">← Home</a>
+        <div class="avatar" style="background:var(--green);cursor:pointer;" onclick="go('dashboard')">AK</div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="bg-white border-bottom py-3">
+    <div class="container">
+      <h1 class="section-title mb-3">Browse <span>All Items</span></h1>
+      <div class="d-flex gap-2">
+        <input type="text" class="form-control" placeholder="Search by name, description, location…">
+        <button class="btn btn-red px-3"><i class="bi bi-search"></i> Search</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container py-4">
+    <div class="row g-3">
+      <!-- Filters -->
+      <div class="col-lg-3">
+        <div class="bg-white border rounded-3 p-3">
+          <h6 class="fw-bold mb-3">Filters</h6>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Item Type</label>
+            <div class="d-flex flex-column gap-1">
+              <div class="form-check"><input class="form-check-input" type="radio" name="ftype" id="fall" checked><label class="form-check-label small" for="fall">All Items</label></div>
+              <div class="form-check"><input class="form-check-input" type="radio" name="ftype" id="flost"><label class="form-check-label small" for="flost">Lost</label></div>
+              <div class="form-check"><input class="form-check-input" type="radio" name="ftype" id="ffound"><label class="form-check-label small" for="ffound">Found</label></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Category</label>
+            <select class="form-select form-select-sm"><option>All Categories</option><option>Electronics</option><option>Bags</option><option>Keys</option><option>Documents</option><option>Jewelry</option><option>Clothing</option></select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">City</label>
+            <select class="form-select form-select-sm"><option>All Cities</option><option>Islamabad</option><option>Rawalpindi</option><option>Lahore</option><option>Karachi</option></select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Date From</label>
+            <input type="date" class="form-control form-control-sm">
+            <label class="form-label small fw-semibold mt-2">Date To</label>
+            <input type="date" class="form-control form-control-sm">
+          </div>
+          <button class="btn btn-red w-100 btn-sm">Apply Filters</button>
+          <button class="btn btn-outline-secondary w-100 btn-sm mt-1">Clear</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <span class="text-muted small">Showing <strong class="text-dark">24 items</strong></span>
+          <select class="form-select form-select-sm" style="width:160px;"><option>Newest First</option><option>Oldest First</option><option>By Location</option></select>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">🎒<span class="tag-lost">Lost</span></div><div class="item-card-body"><h6>Black Backpack</h6><p>Herschel bag with laptop. F-7 area.</p><div class="item-meta"><span>📍 Islamabad</span><span>📅 Dec 18</span></div></div></div></div>
+          <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">📱<span class="tag-found">Found</span></div><div class="item-card-body"><h6>iPhone 15 Pro</h6><p>Found at Jinnah Park, screen locked.</p><div class="item-meta"><span>📍 Islamabad</span><span>📅 Dec 18</span></div></div></div></div>
+          <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">🔑<span class="tag-found">Found</span></div><div class="item-card-body"><h6>Honda Keys</h6><p>Car keys with charm, found at parking lot.</p><div class="item-meta"><span>📍 Karachi</span><span>📅 Dec 17</span></div></div></div></div>
+          <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">💍<span class="tag-lost">Lost</span></div><div class="item-card-body"><h6>Gold Ring</h6><p>Family heirloom, diamond-studded. Reward.</p><div class="item-meta"><span>📍 Lahore</span><span>📅 Dec 16</span></div></div></div></div>
+          <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">🎒<span class="tag-lost">Lost</span></div><div class="item-card-body"><h6>School Bag</h6><p>Blue bag with books and geometry set.</p><div class="item-meta"><span>📍 Rawalpindi</span><span>📅 Dec 15</span></div></div></div></div>
+          <div class="col-md-4"><div class="item-card" onclick="go('detail')"><div class="item-card-img">🆔<span class="tag-found">Found</span></div><div class="item-card-body"><h6>CNIC Card</h6><p>National ID found near hospital gate.</p><div class="item-meta"><span>📍 Peshawar</span><span>📅 Dec 15</span></div></div></div></div>
+        </div>
+        <nav class="mt-4"><ul class="pagination pagination-sm justify-content-center">
+          <li class="page-item active"><a class="page-link" href="#">1</a></li>
+          <li class="page-item"><a class="page-link" href="#">2</a></li>
+          <li class="page-item"><a class="page-link" href="#">3</a></li>
+          <li class="page-item"><a class="page-link" href="#">Next →</a></li>
+        </ul></nav>
+      </div>
+    </div>
+  </div>
+</div><!-- /browse -->
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE: ITEM DETAIL
+════════════════════════════════════════════════ -->
+<div id="page-detail" class="page">
+  <nav class="navbar sticky-top shadow-sm">
+    <div class="container d-flex justify-content-between">
+      <a class="navbar-brand" href="#" onclick="go('home')">Find<span>It</span></a>
+      <div class="d-flex gap-2 align-items-center">
+        <a href="#" class="btn btn-sm btn-outline-secondary" onclick="go('browse')">← Browse</a>
+        <div class="avatar" style="background:var(--green);cursor:pointer;" onclick="go('dashboard')">AK</div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="#" onclick="go('home')" class="text-muted">Home</a></li>
+        <li class="breadcrumb-item"><a href="#" onclick="go('browse')" class="text-muted">Browse</a></li>
+        <li class="breadcrumb-item active">Black Leather Backpack</li>
+      </ol>
+    </nav>
+
+    <div class="row g-4">
+      <div class="col-md-5">
+        <div class="detail-img">🎒</div>
+        <div class="d-flex gap-2 mt-2">
+          <div style="width:60px;height:60px;background:var(--paper);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;border:2px solid var(--red);cursor:pointer;">🎒</div>
+          <div style="width:60px;height:60px;background:var(--paper);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;border:1px solid var(--border);cursor:pointer;">📷</div>
+        </div>
+      </div>
+      <div class="col-md-7">
+        <span class="tag-lost mb-2 d-inline-block">Lost Item</span>
+        <h2 class="fw-bold mt-1">Black Leather Backpack</h2>
+        <p class="text-muted">Herschel backpack, matte black. Contains a Dell laptop, charger, and university books. Has a red keychain on the main zipper. Lost between F-7 Markaz and Faisal Mosque area.</p>
+        <div class="row g-2 my-3">
+          <div class="col-6"><div class="meta-block"><label>Category</label><p>Bags &amp; Luggage</p></div></div>
+          <div class="col-6"><div class="meta-block"><label>Date Lost</label><p>Dec 18, 2024</p></div></div>
+          <div class="col-6"><div class="meta-block"><label>Location</label><p>F-7 Markaz, Islamabad</p></div></div>
+          <div class="col-6"><div class="meta-block"><label>Status</label><p class="text-red">Open</p></div></div>
+        </div>
+        <div class="bg-white border rounded-3 p-3 mb-3">
+          <h6 class="fw-bold mb-1">Think you found this?</h6>
+          <p class="text-muted small mb-3">Submit a claim and message the poster to verify.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-red btn-sm" onclick="go('messages')">📨 Submit Claim</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="go('messages')">💬 Message</button>
+            <button class="btn btn-outline-danger btn-sm">🚩 Report</button>
+          </div>
+        </div>
+        <div class="alert alert-success small py-2">✅ Verified by admin — this listing is legitimate.</div>
+      </div>
+    </div>
+  </div>
+</div><!-- /detail -->
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE: REPORT ITEM
+════════════════════════════════════════════════ -->
+<div id="page-report" class="page">
+  <nav class="navbar sticky-top shadow-sm">
+    <div class="container d-flex justify-content-between">
+      <a class="navbar-brand" href="#" onclick="go('home')">Find<span>It</span></a>
+      <a href="#" class="btn btn-sm btn-outline-secondary" onclick="go('home')">← Back</a>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <div class="report-card">
+      <h2 class="fw-bold mb-1">Report an Item</h2>
+      <p class="text-muted small mb-4">Fill in the details to help find a match</p>
+
+      <!-- Type Selector (FR-5, FR-10) -->
+      <div class="row g-2 mb-4">
+        <div class="col-6"><div class="type-option sel-lost" onclick="selType(this,'lost')"><span style="font-size:1.7rem;">😰</span><div><strong class="d-block small">I Lost an Item</strong><span class="text-muted" style="font-size:.78rem;">Report something lost</span></div></div></div>
+        <div class="col-6"><div class="type-option" onclick="selType(this,'found')"><span style="font-size:1.7rem;">🎁</span><div><strong class="d-block small">I Found an Item</strong><span class="text-muted" style="font-size:.78rem;">Report something found</span></div></div></div>
+      </div>
+
+      <!-- FR-7: title, description, date, location -->
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Item Title *</label>
+        <input type="text" class="form-control" placeholder="e.g. Black Backpack, iPhone 15, Gold Ring">
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6"><label class="form-label small fw-semibold">Category *</label><select class="form-select"><option>Select category</option><option>Electronics</option><option>Bags</option><option>Keys</option><option>Documents</option><option>Jewelry</option><option>Clothing</option><option>Other</option></select></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Date *</label><input type="date" class="form-control"></div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Description *</label>
+        <textarea class="form-control" rows="3" placeholder="Color, brand, distinguishing marks, contents…"></textarea>
+        <div class="form-text">More detail = better chance of a match</div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6"><label class="form-label small fw-semibold">City *</label><select class="form-select"><option>Select city</option><option>Islamabad</option><option>Rawalpindi</option><option>Lahore</option><option>Karachi</option><option>Peshawar</option></select></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Specific Location</label><input type="text" class="form-control" placeholder="e.g. F-7 Markaz, near the bank"></div>
+      </div>
+
+      <!-- FR-6, FR-11: Upload photo -->
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Upload Photo(s)</label>
+        <div class="upload-box">
+          <div style="font-size:2rem;">📸</div>
+          <div class="text-muted small mt-1">Drag &amp; drop or <span class="text-red fw-semibold">browse files</span></div>
+          <div class="form-text mt-1">JPG, PNG · max 5MB · up to 5 photos</div>
+        </div>
+      </div>
+
+      <div class="mb-3"><label class="form-label small fw-semibold">Reward (optional)</label><input type="text" class="form-control" placeholder="e.g. PKR 5,000 reward for return"></div>
+
+      <div class="form-check mb-4">
+        <input class="form-check-input" type="checkbox" id="confirm" checked>
+        <label class="form-check-label small" for="confirm">I confirm this report is accurate and agree to the community guidelines.</label>
+      </div>
+      <div class="d-flex gap-2 justify-content-end">
+        <button class="btn btn-outline-secondary">Save Draft</button>
+        <button class="btn btn-red" onclick="go('dashboard')">Submit Report →</button>
+      </div>
+    </div>
+  </div>
+</div><!-- /report -->
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE: USER DASHBOARD
+════════════════════════════════════════════════ -->
+<div id="page-dashboard" class="page">
+  <nav class="navbar sticky-top shadow-sm">
+    <div class="container d-flex justify-content-between align-items-center">
+      <a class="navbar-brand" href="#" onclick="go('home')">Find<span>It</span></a>
+      <div class="d-flex align-items-center gap-2">
+        <a href="#" class="btn btn-sm btn-outline-secondary" onclick="go('browse')">Browse</a>
+        <button class="btn btn-sm btn-light border notif-btn" onclick="alert('3 new notifications')"><i class="bi bi-bell"></i><span class="dot"></span></button>
+        <div class="avatar" style="background:var(--green);">AK</div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <h2 class="fw-bold mb-1">My Dashboard</h2>
+    <p class="text-muted small mb-4">Welcome back, <strong>Ahmed Khan</strong></p>
+
+    <div class="row g-3">
+      <!-- Sidebar -->
+      <div class="col-lg-3">
+        <div class="dash-sidebar">
+          <div class="profile-block d-flex align-items-center gap-2">
+            <div class="avatar" style="background:var(--green);">AK</div>
+            <div><div class="fw-semibold small">Ahmed Khan</div><div class="text-muted" style="font-size:.72rem;">ahmed@example.com</div></div>
+          </div>
+          <div class="dash-nav">
+            <a href="#" class="active"><i class="bi bi-grid me-2"></i>Overview</a>
+            <a href="#"><i class="bi bi-clipboard me-2"></i>My Reports <span class="badge bg-danger ms-auto" style="font-size:.65rem;">4</span></a>
+            <a href="#"><i class="bi bi-hand-thumbs-up me-2"></i>My Claims <span class="badge ms-auto" style="background:#856404;font-size:.65rem;">2</span></a>
+            <a href="#" onclick="go('messages')"><i class="bi bi-chat me-2"></i>Messages <span class="badge bg-danger ms-auto" style="font-size:.65rem;">5</span></a>
+            <a href="#"><i class="bi bi-bell me-2"></i>Notifications</a>
+            <a href="#"><i class="bi bi-person me-2"></i>My Profile</a>
+            <a href="#" onclick="go('login')" style="color:var(--red);margin-top:8px;"><i class="bi bi-box-arrow-right me-2"></i>Log Out</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main content -->
+      <div class="col-lg-9">
+        <!-- Stats (FR-27 style summary) -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3"><div class="stat-card"><div class="lbl">Reports</div><div class="val">4</div></div></div>
+          <div class="col-6 col-md-3"><div class="stat-card"><div class="lbl">Found</div><div class="val text-green">2</div></div></div>
+          <div class="col-6 col-md-3"><div class="stat-card"><div class="lbl">Pending</div><div class="val" style="color:#856404;">2</div></div></div>
+          <div class="col-6 col-md-3"><div class="stat-card"><div class="lbl">Resolved</div><div class="val text-red">1</div></div></div>
+        </div>
+
+        <!-- My Reports table (FR-9: edit/delete) -->
+        <div class="tbl-card mb-3">
+          <div class="tbl-head">
+            <h6>My Reports</h6>
+            <button class="btn btn-red btn-sm" onclick="go('report')">+ New Report</button>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Item</th><th>Type</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Black Backpack</strong></td><td><span class="tag-lost">Lost</span></td><td>Dec 18</td><td><span class="badge badge-open">Open</span></td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary" onclick="go('detail')">View</button><button class="btn btn-sm btn-outline-secondary">Edit</button><button class="btn btn-sm btn-danger">Del</button></div></td></tr>
+                <tr><td><strong>iPhone 15 Pro</strong></td><td><span class="tag-found">Found</span></td><td>Dec 15</td><td><span class="badge badge-resolved">Resolved</span></td><td><button class="btn btn-sm btn-outline-secondary" onclick="go('detail')">View</button></td></tr>
+                <tr><td><strong>Honda Car Keys</strong></td><td><span class="tag-found">Found</span></td><td>Dec 12</td><td><span class="badge badge-open">Open</span></td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary" onclick="go('detail')">View</button><button class="btn btn-sm btn-outline-secondary">Edit</button></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Claim Requests (FR-19, FR-20) -->
+        <div class="tbl-card mb-3">
+          <div class="tbl-head">
+            <h6>Incoming Claim Requests</h6>
+            <span class="badge" style="background:#fff3cd;color:#856404;border:1px solid #ffe69c;">2 Pending</span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Claimant</th><th>Item</th><th>Message</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Sara Raza</strong></td><td>Black Backpack</td><td class="text-muted small">"I think I found this near F-7…"</td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-success">✓ Approve</button><button class="btn btn-sm btn-danger">✗ Reject</button><button class="btn btn-sm btn-outline-secondary" onclick="go('messages')">💬</button></div></td></tr>
+                <tr><td><strong>M. Hassan</strong></td><td>Honda Keys</td><td class="text-muted small">"These are mine. I can prove it."</td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-success">✓ Approve</button><button class="btn btn-sm btn-danger">✗ Reject</button><button class="btn btn-sm btn-outline-secondary" onclick="go('messages')">💬</button></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Notifications (FR-28, FR-29, FR-30) -->
+        <div class="tbl-card">
+          <div class="tbl-head"><h6>Notifications</h6><button class="btn btn-sm btn-outline-secondary">Mark all read</button></div>
+          <div class="notif-item unread"><div class="notif-icon" style="background:#fdecea;">📋</div><div><div class="notif-title">New claim on your Black Backpack</div><div class="notif-desc">Sara Raza submitted a claim request</div><div class="notif-time">2 hours ago</div></div></div>
+          <div class="notif-item unread"><div class="notif-icon" style="background:#e4f2ed;">✅</div><div><div class="notif-title">Report approved</div><div class="notif-desc">Honda Car Keys report is now live</div><div class="notif-time">5 hours ago</div></div></div>
+          <div class="notif-item"><div class="notif-icon" style="background:#e8f4fd;">💬</div><div><div class="notif-title">New message from M. Hassan</div><div class="notif-desc">"These are my keys. I have proof…"</div><div class="notif-time">Yesterday</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /dashboard -->
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE: ADMIN DASHBOARD
+════════════════════════════════════════════════ -->
+<div id="page-admin" class="page">
+  <div class="admin-layout">
+    <!-- Sidebar -->
+    <div class="admin-sidebar">
+      <div class="admin-brand"><div class="logo">Find<span>It</span></div><div class="sub">Admin Panel</div></div>
+      <div class="admin-nav">
+        <div class="sec">Overview</div>
+        <a href="#" class="active"><i class="bi bi-grid me-2"></i>Dashboard</a>
+        <div class="sec">Content</div>
+        <a href="#"><i class="bi bi-clipboard me-2"></i>All Reports <span class="pill">48</span></a>
+        <a href="#"><i class="bi bi-clock me-2"></i>Pending <span class="pill">12</span></a>
+        <a href="#"><i class="bi bi-flag me-2"></i>Flagged <span class="pill">3</span></a>
+        <div class="sec">Users</div>
+        <a href="#"><i class="bi bi-people me-2"></i>All Users</a>
+        <a href="#"><i class="bi bi-slash-circle me-2"></i>Banned</a>
+        <div class="sec">System</div>
+        <a href="#"><i class="bi bi-gear me-2"></i>Settings</a>
+        <a href="#" onclick="go('login')" style="color:rgba(255,255,255,.3);margin-top:14px;"><i class="bi bi-box-arrow-right me-2"></i>Log Out</a>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div class="admin-main">
+      <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+        <h4 class="fw-bold mb-0">Dashboard</h4>
+        <div class="d-flex gap-2 align-items-center">
+          <span class="text-muted small">Dec 18, 2024</span>
+          <div class="avatar" style="background:var(--red);">AD</div>
+        </div>
+      </div>
+
+      <!-- Stats (FR-27) -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="admin-stat"><div style="font-size:1.4rem;">📋</div><div class="lbl mt-1">Total Reports</div><div class="val">2,847</div><div class="text-green small">↑ +12%</div></div></div>
+        <div class="col-6 col-md-3"><div class="admin-stat"><div style="font-size:1.4rem;">👥</div><div class="lbl mt-1">Users</div><div class="val">1,204</div><div class="text-green small">↑ +8%</div></div></div>
+        <div class="col-6 col-md-3"><div class="admin-stat"><div style="font-size:1.4rem;">✅</div><div class="lbl mt-1">Resolved</div><div class="val">1,850</div><div class="text-green small">65% rate</div></div></div>
+        <div class="col-6 col-md-3"><div class="admin-stat"><div style="font-size:1.4rem;">⏳</div><div class="lbl mt-1">Pending</div><div class="val text-red">12</div><div class="text-red small">Needs review</div></div></div>
+      </div>
+
+      <!-- Pending Approvals (FR-26) -->
+      <div class="tbl-card mb-4">
+        <div class="tbl-head">
+          <h6>Pending Approvals</h6>
+          <div class="d-flex gap-2">
+            <span class="badge" style="background:#fff3cd;color:#856404;border:1px solid #ffe69c;">12 pending</span>
+            <button class="btn btn-green btn-sm">Approve All</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Item</th><th>Type</th><th>User</th><th>City</th><th>Submitted</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Black Backpack</strong></td><td><span class="tag-lost">Lost</span></td><td>Ahmed Khan</td><td>Islamabad</td><td>2 hrs ago</td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-success">✓ Approve</button><button class="btn btn-sm btn-danger">✗ Reject</button><button class="btn btn-sm btn-outline-secondary" onclick="go('detail')">View</button></div></td></tr>
+              <tr><td><strong>Samsung Galaxy</strong></td><td><span class="tag-found">Found</span></td><td>Sara Raza</td><td>Karachi</td><td>4 hrs ago</td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-success">✓ Approve</button><button class="btn btn-sm btn-danger">✗ Reject</button><button class="btn btn-sm btn-outline-secondary" onclick="go('detail')">View</button></div></td></tr>
+              <tr style="background:#fff8f7;"><td><strong>🚩 Expensive Watch</strong> <span class="badge badge-rejected ms-1" style="font-size:.62rem;">Flagged</span></td><td><span class="tag-found">Found</span></td><td>Unknown</td><td>Lahore</td><td>6 hrs ago</td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-success">✓ Approve</button><button class="btn btn-sm btn-danger">✗ Delete</button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- User Management (FR-24) -->
+      <div class="tbl-card">
+        <div class="tbl-head">
+          <h6>User Management</h6>
+          <input type="text" class="form-control form-control-sm" placeholder="Search users…" style="width:180px;">
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>City</th><th>Reports</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Ahmed Khan</strong></td><td class="text-muted small">ahmed@example.com</td><td>Islamabad</td><td>4</td><td><span class="badge badge-resolved">Active</span></td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary">View</button><button class="btn btn-sm btn-danger">Ban</button></div></td></tr>
+              <tr><td><strong>Sara Raza</strong></td><td class="text-muted small">sara@example.com</td><td>Karachi</td><td>2</td><td><span class="badge badge-resolved">Active</span></td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary">View</button><button class="btn btn-sm btn-danger">Ban</button></div></td></tr>
+              <tr><td><strong>M. Hassan</strong></td><td class="text-muted small">mh@example.com</td><td>Lahore</td><td>7</td><td><span class="badge badge-rejected">Banned</span></td><td><div class="d-flex gap-1"><button class="btn btn-sm btn-outline-secondary">View</button><button class="btn btn-sm btn-success">Unban</button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /admin-main -->
+  </div>
+</div><!-- /admin -->
+
+
+<!-- ═══════════════════════════════════════════════
+     PAGE: MESSAGES
+════════════════════════════════════════════════ -->
+<div id="page-messages" class="page">
+  <nav class="navbar sticky-top shadow-sm">
+    <div class="container d-flex justify-content-between">
+      <a class="navbar-brand" href="#" onclick="go('home')">Find<span>It</span></a>
+      <a href="#" class="btn btn-sm btn-outline-secondary" onclick="go('dashboard')">← Dashboard</a>
+    </div>
+  </nav>
+
+  <div class="msg-layout">
+    <!-- List -->
+    <div class="msg-list">
+      <div class="msg-list-head">Messages <span class="badge bg-danger">5</span></div>
+      <div style="padding:8px;border-bottom:1px solid var(--border);"><input type="text" class="form-control form-control-sm" placeholder="Search…"></div>
+      <div class="msg-item active">
+        <div class="d-flex align-items-center gap-2">
+          <div class="avatar" style="background:var(--red);width:34px;height:34px;font-size:.74rem;flex-shrink:0;">SR</div>
+          <div style="flex:1;min-width:0;"><div class="d-flex justify-content-between"><span class="name">Sara Raza</span><span class="text-muted" style="font-size:.7rem;">2h</span></div><div class="preview">Re: Black Backpack — I think I found it…</div></div>
+        </div>
+      </div>
+      <div class="msg-item">
+        <div class="d-flex align-items-center gap-2">
+          <div class="avatar" style="width:34px;height:34px;font-size:.74rem;flex-shrink:0;">MH</div>
+          <div style="flex:1;min-width:0;"><div class="d-flex justify-content-between"><span class="name">M. Hassan</span><span class="text-muted" style="font-size:.7rem;">1d</span></div><div class="preview">These are my car keys…</div></div>
+        </div>
+      </div>
+      <div class="msg-item">
+        <div class="d-flex align-items-center gap-2">
+          <div class="avatar" style="background:var(--green);width:34px;height:34px;font-size:.74rem;flex-shrink:0;">AN</div>
+          <div style="flex:1;min-width:0;"><div class="d-flex justify-content-between"><span class="name">Admin Notice</span><span class="text-muted" style="font-size:.7rem;">2d</span></div><div class="preview">Your report has been approved…</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chat (FR-21, FR-22, FR-23) -->
+    <div class="msg-chat">
+      <div class="msg-chat-top">
+        <div class="avatar" style="background:var(--red);width:36px;height:36px;font-size:.76rem;">SR</div>
+        <div><div class="fw-semibold small">Sara Raza</div><div class="text-green" style="font-size:.7rem;">● Online</div></div>
+        <span class="ms-auto tag-lost">Re: Black Backpack</span>
+      </div>
+      <div class="msg-body">
+        <div class="text-center text-muted small mb-2">Dec 18 — Claim Request Submitted</div>
+        <div class="bubble theirs"><div class="text">Hi! I found a black backpack near F-7. Herschel brand with a red keychain?</div><div class="btime">10:24 AM</div></div>
+        <div class="bubble mine"><div class="text">Yes! That's definitely mine! Thank you so much 🙏</div><div class="btime">10:31 AM</div></div>
+        <div class="bubble theirs"><div class="text">Can you describe what's inside so I can verify?</div><div class="btime">10:33 AM</div></div>
+        <div class="bubble mine"><div class="text">Dell laptop, charger, three textbooks, and a navy pencil case.</div><div class="btime">10:35 AM</div></div>
+        <div class="bubble theirs"><div class="text">That matches! I'm in Islamabad — when can we meet?</div><div class="btime">10:40 AM</div></div>
+        <div class="bubble mine"><div class="text">6pm at Centaurus? White shirt. Thank you Sara!</div><div class="btime">10:42 AM</div></div>
+      </div>
+      <div style="padding:8px 14px;background:#fff;border-top:1px solid var(--border);">
+        <div class="d-flex align-items-center justify-content-between bg-light border rounded-2 p-2 px-3 small">
+          <span>🤝 Claim pending — once you meet, mark as returned.</span>
+          <button class="btn btn-sm btn-green ms-2">Mark Returned</button>
+        </div>
+      </div>
+      <div class="msg-input">
+        <input type="text" placeholder="Type a message…">
+        <button class="btn btn-red btn-sm px-3">Send</button>
+      </div>
+    </div>
+  </div>
+</div><!-- /messages -->
+
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function go(id) {
+    document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+    var el = document.getElementById('page-' + id);
+    if (el) { el.classList.add('active'); window.scrollTo(0,0); }
+    return false;
+  }
+  function selType(el, type) {
+    document.querySelectorAll('.type-option').forEach(function(o){ o.classList.remove('sel-lost','sel-found'); });
+    el.classList.add('sel-' + type);
+  }
+  document.querySelectorAll('a[href="#"]').forEach(function(a){
+    if (!a.hasAttribute('onclick')) a.addEventListener('click', function(e){ e.preventDefault(); });
+  });
+</script>
+</body>
+</html>
